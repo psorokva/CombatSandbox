@@ -3,6 +3,7 @@
 #include "EnemyAIController.h"
 #include "CombatComponent.h"
 #include "HealthComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 // Sets default values
 AEnemyCharacter::AEnemyCharacter()
@@ -42,6 +43,109 @@ float AEnemyCharacter::TakeDamage(
 
     return ActualDamage;
 }
+
+APawn* AEnemyCharacter::ChooseHealTarget()
+{
+    if (!HealthComponent)
+        return nullptr;
+
+    TArray<AActor*> FoundActors;
+    TArray<AEnemyCharacter*> Allies;
+
+    // TODO Populate Allies with valid characters
+    UGameplayStatics::GetAllActorsOfClass(
+        GetWorld(),
+        AEnemyCharacter::StaticClass(),
+        FoundActors
+    );
+
+    for (AActor* Actor : FoundActors)
+    {
+        AEnemyCharacter* Ally = Cast<AEnemyCharacter>(Actor);
+
+        if (!IsValid(Ally))
+            continue;
+
+        Allies.Add(Ally);
+    }
+    //UE_LOG(LogTemp, Warning, TEXT("Total Allies Found: %d"), Allies.Num());
+
+    const float SelfHealth = HealthComponent->GetHealthPercentage();
+
+    // Priority 1: Heal self if below 30%
+    if (SelfHealth < 0.3f)
+    {
+        return this;
+    }
+
+    // Priority 2: Heal tank if below 50%
+    AEnemyCharacter* Tank = nullptr;
+
+    for (AEnemyCharacter* Ally : Allies)
+    {
+        if (!IsValid(Ally) || !Ally->IsTank())
+            continue;
+
+        if (!Tank ||
+            Ally->HealthComponent->GetHealthPercentage() < Tank->HealthComponent->GetHealthPercentage())
+        {
+            Tank = Ally;
+        }
+    }
+
+    if (Tank && Tank->HealthComponent->GetHealthPercentage() < 0.5f)
+    {
+        return Tank;
+    }
+
+    // Priority 3: Heal lowest-health ally below 30%
+    AEnemyCharacter* LowestHealthAlly =
+        FindLowestHealthAlly(Allies, true);
+
+    if (LowestHealthAlly && 
+        LowestHealthAlly->HealthComponent->GetHealthPercentage()<0.3f)
+    {
+        return LowestHealthAlly;
+    }
+
+    //Priority 4: Heal lowest-health ally until everyone is full
+    return FindLowestHealthAlly(Allies);
+
+}
+
+AEnemyCharacter* AEnemyCharacter::FindLowestHealthAlly(
+    const TArray<AEnemyCharacter*>& Allies,
+    bool bExcludeSelf
+) const
+{
+    AEnemyCharacter* LowestHealthAlly = nullptr;
+
+    float LowestHealthPercentage = 1.f;
+
+    for (AEnemyCharacter* Ally : Allies)
+    {
+        if (!IsValid(Ally) || !Ally->HealthComponent ||
+            Ally->HealthComponent->IsDead())
+            continue;
+
+        if (!Ally->HealthComponent->CanBeHealed())
+            continue;
+
+        if (bExcludeSelf && Ally == this)
+            continue;
+
+        const float HealthPercentage = Ally->HealthComponent->GetHealthPercentage();
+
+        if (HealthPercentage < LowestHealthPercentage)
+        {
+            LowestHealthPercentage = HealthPercentage;
+            LowestHealthAlly = Ally;
+        }
+    }
+
+    return LowestHealthAlly;
+}
+
 
 // Called when the game starts or when spawned
 void AEnemyCharacter::BeginPlay()

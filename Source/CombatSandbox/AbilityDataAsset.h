@@ -4,6 +4,14 @@
 #include "Engine/DataAsset.h"
 #include "AbilityDataAsset.generated.h"
 
+UENUM(BlueprintType)
+enum class ECombatRole : uint8
+{
+	DamageDealer,
+	Tank,
+	Healer
+};
+
 UCLASS(BlueprintType)
 class COMBATSANDBOX_API UAbilityDataAsset : public UDataAsset
 {
@@ -32,13 +40,16 @@ public:
 	float AttackCooldown = 2.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Ability")
+	ECombatRole CombatRole = ECombatRole::DamageDealer;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Ability")
 	bool bPrimarilyHealer = false;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Ability")
-	float HealOthersAmount = 0.0f;
+	float HealAmount = 0.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Ability")
-	float HealOthersCooldown = 2.0f;
+	float HealCooldown = 2.0f;
 
 };
 

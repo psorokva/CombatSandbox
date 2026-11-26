@@ -19,6 +19,12 @@ enum class EEnemyState : uint8
 	Dead
 };
 
+enum class ECombatMoveIntent : uint8
+{
+	Retreat,
+	Reposition
+};
+
 UCLASS()
 class COMBATSANDBOX_API AEnemyAIController : public AAIController
 {
@@ -33,6 +39,12 @@ protected:
 
 private:
 	void UpdateAIState();
+
+	bool FindCombatDestination(
+		AActor* PlayerPawn,
+		ECombatMoveIntent Intent,
+		FVector& OutDestination
+	) const;
 
 	UPROPERTY()
 	TObjectPtr<AEnemyCharacter> EnemyCharacter;

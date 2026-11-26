@@ -32,6 +32,8 @@ public:
 		AActor* DamageCauser
 	) override;
 
+	APawn* ChooseHealTarget();
+
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
@@ -51,10 +53,19 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	bool bIsTank = false;
+
+	bool IsTank() const { return bIsTank; }
+
 private:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat",
 		meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UAbilityDataAsset> PrimaryAbility;
-
 	bool bDeathHandled = false;
+
+	AEnemyCharacter* FindLowestHealthAlly(
+		const TArray<AEnemyCharacter*>& Allies,
+		bool bExcludeSelf = false
+	) const;
 };

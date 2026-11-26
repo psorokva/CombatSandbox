@@ -4,6 +4,8 @@
 #include "Components/ActorComponent.h"
 #include "HealthComponent.generated.h"
 
+class UAbilityDataAsset;
+
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class COMBATSANDBOX_API UHealthComponent : public UActorComponent
 {
@@ -14,8 +16,12 @@ public:
 
 	void ApplyDamage(float DamageAmount);
 
+	bool CanBeHealed() const;
+	void ApplyHealing(float HealAmount);
+
 	float GetCurrentHealth() const { return CurrentHealth; }
 	float GetMaxHealth() const { return MaxHealth; }
+	float GetHealthPercentage() const;
 
 	bool IsDead() const { return CurrentHealth <= 0.0f; }
 
@@ -31,4 +37,12 @@ protected:
 		meta = (ClampMin = "1.0"))
 	float CurrentHealth = 100.0f;
 
+private:
+	bool bCanHeal = true;
+
+	FTimerHandle HealCooldownTimerHandle;
+
+	void ResetHealCooldown();
+
+	const UAbilityDataAsset* GetAbilityData() const;
 };
